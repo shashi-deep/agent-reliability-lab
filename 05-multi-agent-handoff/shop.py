@@ -1,4 +1,4 @@
-"""An invented shop with scripted agents. The refund ledger is what must not go wrong."""
+"""An invented shop with scripted agents. The ledger records every refund, so repeats show."""
 
 from handoff import Agent, Handoff, Reply
 from pydantic import BaseModel, Field

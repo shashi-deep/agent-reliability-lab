@@ -1,7 +1,7 @@
 import asyncio
 
 import pytest
-from cluster import play_all
+from cluster import cluster, play_all, wait_until_open
 from proxy import Proxy
 
 OLD, NEW = "legacy", "2026-07-28"
@@ -52,6 +52,20 @@ def test_losing_a_worker_loses_its_sticky_sessions(scores):
 def test_losing_a_worker_costs_nothing_when_state_is_shared(scores):
     score = scores["basket id, B stops"]
     assert (score.calls_ok, score.baskets_ok) == (16, 4)
+
+
+def test_the_proxy_and_the_workers_stop_after_an_error():
+    async def main():
+        with pytest.raises(RuntimeError):
+            async with cluster(sticky=False, stateless=False) as running:
+                port = int(running.url.split(":")[2].split("/")[0])
+                await wait_until_open(port)
+                raise RuntimeError("example failure")
+        with pytest.raises(OSError):
+            await asyncio.open_connection("127.0.0.1", port)
+        assert all(process.poll() is not None for process in running.processes.values())
+
+    asyncio.run(main())
 
 
 def test_sticky_choice_never_falls_back_to_a_worker_without_the_session():

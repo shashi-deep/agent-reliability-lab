@@ -1,4 +1,4 @@
-"""A small load balancer for MCP over HTTP: round robin, or sticky on the session ID."""
+"""A load balancer for MCP over HTTP: round robin, or sticky on the session ID."""
 
 import itertools
 from contextlib import asynccontextmanager

@@ -40,10 +40,12 @@ class Handoff(BaseModel):
     goal: str
     facts: dict[str, str | int]
     done: tuple[str, ...] = ()
-    trail: tuple[str, ...] = ()  # one entry per earlier handoff: receiver plus a hash of the facts
+    refusal: str = ""  # why the desk sent this back to the agent that wrote it
+    trail: tuple[str, ...] = ()  # the stamps of the earlier handoffs
 
     def stamp(self) -> str:
-        return f"{self.receiver}:{digest(self.facts)}"
+        """The receiver and a hash of what it knows. The same stamp twice is a loop."""
+        return f"{self.receiver}:{digest([self.facts, self.refusal])}"
 
     def key(self) -> str:
         """Same work, same key. The goal is left out, because a model may word it differently."""
@@ -96,7 +98,9 @@ class Desk:
         try:
             return agent.needs.model_validate(handoff.facts)
         except ValidationError as error:
-            problems = "; ".join(f"{e['loc'][0]}: {e['msg']}" for e in error.errors())
+            problems = "; ".join(
+                f"{'.'.join(map(str, e['loc'])) or 'facts'}: {e['msg']}" for e in error.errors()
+            )
             raise BadHandoff(
                 f"{handoff.receiver} cannot start: {problems}. Facts sent: {sorted(handoff.facts)}"
             ) from None
@@ -133,8 +137,15 @@ class Desk:
                 if handoff.sender not in self.agents:
                     return Outcome("needs a human", str(error), handoff.done, len(trail))
                 refused = f" Earlier: {error}"
-                change = {"sender": "desk", "receiver": handoff.sender, "goal": f"Refused. {error}"}
-                handoff = handoff.model_copy(update={**change, "trail": trail})
+                handoff = handoff.model_copy(
+                    update={
+                        "sender": "desk",
+                        "receiver": handoff.sender,
+                        "goal": f"Refused. {error}",
+                        "refusal": str(error),
+                        "trail": trail,
+                    }
+                )
                 continue
             except HandoffError as error:
                 return Outcome("needs a human", f"{error}.{refused}", handoff.done, len(trail))

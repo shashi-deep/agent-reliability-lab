@@ -51,7 +51,11 @@ class Report:
 
 
 class NoAnswer(Exception):
-    pass
+    """The server did not answer this method in time."""
+
+
+class Refused(Exception):
+    """The server answered a request it must support with an error."""
 
 
 class Server:
@@ -76,7 +80,7 @@ class Server:
                 message = None
             if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
                 self.noise.append(line)
-            elif "id" in message:
+            elif "id" in message and "method" not in message:  # not a request by the server
                 self.answers.put(message)
 
     def send(self, message: dict) -> None:
@@ -114,6 +118,8 @@ class Server:
         found, cursor = [], None
         while True:
             answer = self.ask("tools/list", {"cursor": cursor} if cursor else {}, timeout)
+            if "error" in answer:
+                raise Refused(f"tools/list failed: {text_of(answer)!r}")
             page = answer.get("result", {})
             found += page.get("tools", [])
             cursor = page.get("nextCursor")
@@ -170,17 +176,23 @@ def check_error(label: str, answer: dict, must_mention: list[str]) -> list[str]:
     return problems
 
 
-def example(schema: dict):
+def example(schema: dict | bool):
     """A plausible value for a parameter."""
+    if not isinstance(schema, dict):  # `true` is a schema that allows anything
+        return "example"
     for key in ("default", "const"):
         if key in schema:
             return schema[key]
     for key in ("examples", "enum"):
         if schema.get(key):
             return schema[key][0]
-    kinds = {"integer": schema.get("minimum", 1), "number": 1.0, "boolean": True}
-    kinds |= {"array": [], "object": {}, "null": None}
-    return kinds.get(schema.get("type"), "example")
+    for key in ("anyOf", "oneOf"):  # how a union or an optional value is written
+        if schema.get(key) and "type" not in schema:
+            return example(schema[key][0])
+    kinds = {"integer": schema.get("minimum", 1), "number": schema.get("minimum", 1.0)}
+    kinds |= {"boolean": True, "array": [], "object": {}, "null": None}
+    kind = schema.get("type")
+    return kinds.get(kind[0] if isinstance(kind, list) else kind, "example")
 
 
 def run_checks(command: list[str], limits: Limits, given: dict[str, dict]) -> Report:
@@ -197,7 +209,8 @@ def run_checks(command: list[str], limits: Limits, given: dict[str, dict]) -> Re
         for tool in tools:
             found["schema"] += check_schema(tool)
 
-        unknown = server.ask("tools/call", {"name": "no_such_tool", "arguments": {}})
+        made_up = {"name": "no_such_tool", "arguments": {}}
+        unknown = server.ask("tools/call", made_up, limits.timeout)
         found["errors"] += check_error("unknown tool", unknown, ["no_such_tool"])
 
         for tool in tools:
@@ -208,6 +221,8 @@ def run_checks(command: list[str], limits: Limits, given: dict[str, dict]) -> Re
                 call_tool(server, tool, given.get(name), limits, found)
     except NoAnswer as error:
         found["speed"].append(f"no answer to {error} within {limits.timeout:g} s")
+    except Refused as error:
+        found["errors"].append(str(error))
     finally:
         try:
             server.process.stdin.close()
@@ -238,6 +253,8 @@ def call_tool(server: Server, tool: dict, given: dict | None, limits: Limits, fo
     began = time.monotonic()
     try:
         answer = call(arguments)
+        took = time.monotonic() - began
+        without = call({}) if required else None
     except NoAnswer:
         found["speed"].append(f"{name}: no answer within {limits.timeout:g} s")
         try:
@@ -245,7 +262,6 @@ def call_tool(server: Server, tool: dict, given: dict | None, limits: Limits, fo
         except NoAnswer:
             found["speed"].append(f"{name}: blocks the whole server while it hangs")
         return
-    took = time.monotonic() - began
     if took > limits.slow:
         found["speed"].append(f"{name}: took {took:.1f} s (limit {limits.slow:g} s)")
     size = len(json.dumps(answer.get("result", {}).get("content", "")))
@@ -253,9 +269,8 @@ def call_tool(server: Server, tool: dict, given: dict | None, limits: Limits, fo
         found["size"].append(
             f"{name}: result has {size:,} characters (limit {limits.result_chars:,})"
         )
-    if required:
-        label = f"{name} without arguments"
-        found["errors"] += check_error(label, call({}), required)
+    if without:
+        found["errors"] += check_error(f"{name} without arguments", without, required)
 
 
 # --- the report ---------------------------------------------------------------------------

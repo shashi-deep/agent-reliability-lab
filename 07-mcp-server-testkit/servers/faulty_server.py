@@ -1,4 +1,4 @@
-"""A small hand-written MCP server that can be given one fault at a time.
+"""An MCP server in plain JSON-RPC, without an SDK, that can be given one fault at a time.
 
 python faulty_server.py [FAULT]     the names are in ../faults.py; with none, it is healthy
 """

@@ -68,10 +68,12 @@ async def cluster(sticky: bool, stateless: bool):
             )
             web = uvicorn.Server(config)
             serving = asyncio.create_task(web.serve())
-            await wait_until_open(front)
-            yield Cluster(f"http://127.0.0.1:{front}/mcp", proxy, processes)
-            web.should_exit = True
-            await serving
+            try:
+                await wait_until_open(front)
+                yield Cluster(f"http://127.0.0.1:{front}/mcp", proxy, processes)
+            finally:
+                web.should_exit = True
+                await serving
         finally:
             for process in processes.values():
                 process.kill()
@@ -137,7 +139,8 @@ async def play(
                 running.stop("B")
             await waiting.wait()
 
-        async with asyncio.TaskGroup() as group:
+        # Without a limit, one shopper that never gets halfway would keep the others waiting.
+        async with asyncio.timeout(60), asyncio.TaskGroup() as group:
             for _ in range(shoppers):
                 step = halfway if stop_one else None
                 group.create_task(shopper(running.url, mode, handles, score, step))

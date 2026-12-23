@@ -1,4 +1,4 @@
-"""The same work with ordinary shared state in LangGraph. Nothing here is mocked or patched."""
+"""The same work with ordinary shared state in LangGraph, without mocks or patches."""
 
 from operator import add
 from typing import Annotated, TypedDict

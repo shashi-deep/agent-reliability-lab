@@ -1,7 +1,7 @@
 import pytest
 from handoff import Agent, BadHandoff, Desk, Handoff, HandoffError, Reply
 from plain import queue_worker, subgraph_team, undecided
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError, model_validator
 from shop import Ledger, TriageNeeds, first_handoff, team, undecided_team
 
 GOOD = {"order_id": "A-7", "amount_cents": 1999}
@@ -57,6 +57,34 @@ def test_the_sender_gets_the_reason_and_can_correct_it():
     outcome = Desk(team(ledger, triage_key="orderId")).run(first_handoff())
     assert (outcome.status, outcome.hops) == ("answered", 4)
     assert ledger.refunds == ["A-7 1999"]
+
+
+def test_a_sender_that_added_no_facts_still_gets_to_correct_a_wrong_receiver():
+    goals = []
+
+    def triage(facts, goal):
+        goals.append(goal)
+        return Reply(answer="done") if goal.startswith("Refused") else Reply(hand_to="biling")
+
+    outcome = Desk({"triage": Agent(TriageNeeds, triage)}).run(first_handoff())
+    assert outcome.status == "answered"
+    assert "no agent called 'biling'" in goals[1]
+
+
+def test_a_rule_about_several_facts_is_reported_like_any_other():
+    class Needs(BaseModel):
+        start: int
+        end: int
+
+        @model_validator(mode="after")
+        def in_order(self):
+            if self.end < self.start:
+                raise ValueError("end is before start")
+            return self
+
+    desk = Desk({"billing": Agent(Needs, lambda facts, goal: Reply(answer="done"))})
+    with pytest.raises(BadHandoff, match="facts: Value error, end is before start"):
+        desk.deliver(to_billing({"start": 2, "end": 1}))
 
 
 def test_a_sender_that_repeats_the_mistake_is_stopped_with_the_reason():

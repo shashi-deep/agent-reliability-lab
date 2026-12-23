@@ -1,4 +1,4 @@
-"""Run the testkit on healthy servers, then on one server with 13 faults, one at a time.
+"""Run the testkit on healthy servers, then on one server with planted faults, one at a time.
 
 uv run python 07-mcp-server-testkit/demo.py
 """
@@ -26,7 +26,7 @@ def main() -> None:
     os.environ["NOISY"] = "1"
     noisy = check("sdk_server.py", limits=patient)
     print(f"\nSame server, but its tool calls print(): failed checks {noisy.failed}")
-    print(f"Healthy server, hand-written: failed checks {check('faulty_server.py').failed}")
+    print(f"Healthy server without an SDK: failed checks {check('faulty_server.py').failed}")
 
     print(f"\n{'fault':<24}finding")
     with ThreadPoolExecutor(4) as pool:
