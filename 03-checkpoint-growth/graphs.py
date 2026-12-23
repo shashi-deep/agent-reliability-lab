@@ -1,4 +1,4 @@
-"""Graphs used by the demo and the tests. All text is made up."""
+"""Graphs used by the demo and the tests. All text is invented."""
 
 from operator import add
 from typing import Annotated, TypedDict

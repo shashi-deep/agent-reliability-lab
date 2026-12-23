@@ -19,7 +19,7 @@ class State(TypedDict, total=False):
 
 
 def build(model: Model, tools: dict[str, Callable[..., str]], limits: Limits | None, **compile_to):
-    """`limits=None` gives the plain loop that most tutorials show."""
+    """With `limits=None` this is the plain loop, without a guard."""
     price = Price()
 
     def begin(_: State):
@@ -31,13 +31,15 @@ def build(model: Model, tools: dict[str, Callable[..., str]], limits: Limits | N
     def run_tools(state: State):
         results = []
         for call in state["messages"][-1].tool_calls:
-            tool = tools[call["name"]]
-            if limits:
+            name = call["name"]
+            if not limits:
+                text = str(tools[name](**call["args"]))
+            elif name in tools:
                 left = state["started_at"] + limits.seconds - time.time()
-                text = call_with_deadline(tool, call["args"], left)
+                text = call_with_deadline(tools[name], call["args"], left)
             else:
-                text = str(tool(**call["args"]))
-            results.append(ToolMessage(text, tool_call_id=call["id"], name=call["name"]))
+                text = f"error: no tool called {name!r}"
+            results.append(ToolMessage(text, tool_call_id=call["id"], name=name))
         return {"messages": results}
 
     def check(state: State):

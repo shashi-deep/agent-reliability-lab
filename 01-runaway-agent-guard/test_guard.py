@@ -85,6 +85,12 @@ def test_partial_answer_lists_each_finding_once():
     assert answer.count("4 dollars") == answer.count("5 dollars") == 1
 
 
+def test_partial_answer_keeps_every_result_of_a_polled_tool():
+    _, state = run(healthy, only(model_calls=4))
+    answer = state["messages"][-1].content
+    assert all(progress in answer for progress in ("queued", "20%", "55%", "90%"))
+
+
 def test_partial_answer_with_no_findings_says_so():
     messages = [HumanMessage("hi"), AIMessage("")]
     assert "Nothing useful was found." in partial_answer(messages, "a reason")
@@ -123,3 +129,19 @@ def test_each_user_message_gets_a_fresh_budget():
 
 def test_tool_errors_are_shown_to_the_model():
     assert call_with_deadline(lambda: 1 / 0, {}, 1).startswith("error: ZeroDivisionError")
+
+
+def test_a_tool_is_not_started_after_the_deadline():
+    started = []
+    assert call_with_deadline(lambda: started.append(1), {}, 0).startswith("error: not started")
+    time.sleep(0.05)
+    assert started == []
+
+
+def test_a_tool_name_the_model_made_up_does_not_end_the_run():
+    def choose(turn):
+        return ("serach", {"query": "alpha"}) if turn == 0 else "No such tool, so I stop here."
+
+    _, state = run(choose, Limits())
+    assert "no tool called 'serach'" in state["messages"][2].content
+    assert state["messages"][-1].content == "No such tool, so I stop here."

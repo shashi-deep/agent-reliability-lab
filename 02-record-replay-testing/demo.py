@@ -1,4 +1,4 @@
-"""Replay one real recording against the agent, then against six edited versions of it.
+"""Replay one recorded run against the agent, then against edited versions of it.
 
 uv run python 02-record-replay-testing/demo.py
 """
@@ -24,7 +24,7 @@ EDITS = {
 
 
 def replay(agent: Agent) -> str:
-    """The test to keep: same requests in the same order, all of them, and the same answer."""
+    """The full check: the same requests, in the same order, with none left over."""
     with Player(TAPE) as player:
         return agent.run(QUESTION, player)
 

@@ -1,4 +1,4 @@
-"""Make a new recording with a real model behind any OpenAI-compatible endpoint.
+"""Make a new recording with a model behind any OpenAI-compatible endpoint.
 
 uv run python 02-record-replay-testing/record.py --model MODEL_NAME [--url http://localhost:1234/v1]
 """

@@ -1,6 +1,6 @@
-"""A small tool-calling agent. All services, alerts and deploys are invented.
+"""A tool-calling agent. All services, alerts and deploys are invented.
 
-The options on `Agent` are the kind of thing people change without thinking about the agent.
+The options on `Agent` stand for common code changes, so that the demo can apply them one by one.
 """
 
 import json

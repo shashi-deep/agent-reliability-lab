@@ -28,8 +28,13 @@ def valid(messages: list[dict]) -> bool:
 
 
 def newest_that_fit(messages: list[dict], budget: int) -> list[dict]:
-    """The longest tail within budget that starts at a user message."""
-    size, start = 0, len(messages)
+    """The longest tail within budget that starts at a user message.
+
+    The current turn is kept even if it is over the budget on its own. Without it the model would
+    not see the question it has to answer.
+    """
+    users = [i for i, message in enumerate(messages) if message["role"] == "user"]
+    size, start = 0, users[-1] if users else len(messages)
     for i in range(len(messages) - 1, -1, -1):
         size += tokens([messages[i]])
         if size > budget:
@@ -45,7 +50,7 @@ def newest_that_fit(messages: list[dict], budget: int) -> list[dict]:
 def cut_anywhere(messages: list[dict], budget: int) -> list[dict]:
     """Drop the oldest messages one by one. Can separate a tool result from its call."""
     system, rest = messages[0], messages[1:]
-    while tokens([system, *rest]) > budget:
+    while len(rest) > 1 and tokens([system, *rest]) > budget:
         rest = rest[1:]
     return [system, *rest]
 
@@ -102,7 +107,8 @@ CORRECTION = re.compile(r"^(actually|correction)\W+", re.I)
 
 
 def statements(text: str) -> list[str]:
-    sentences = re.split(r"(?<=[.?!])\s+", text)
+    """Sentences that are not questions, each on one line, as pins and summaries need them."""
+    sentences = re.split(r"(?<=[.?!])\s+", " ".join(text.split()))
     return [s for s in sentences if s and not s.endswith("?")]
 
 

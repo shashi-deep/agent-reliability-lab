@@ -1,7 +1,6 @@
 """Make long, invented support chats with facts planted in them.
 
-The facts were written before the pin rules in `compaction.py`, in the loose way people type.
-Some give the rules an easy cue and some do not.
+Some facts contain a cue that the pin rules in `compaction.py` look for, and some do not.
 """
 
 import random

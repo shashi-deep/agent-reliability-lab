@@ -61,6 +61,8 @@ def first_difference(old: Any, new: Any, path: str = "") -> tuple[str, Any, Any]
 def excerpt(old: Any, new: Any, width: int = 60) -> tuple[str, str]:
     """Cut long strings down to the part around the first difference."""
     a, b = (v if isinstance(v, str) else json.dumps(v) for v in (old, new))
+    if a == b:  # the same characters with another type, such as "1" and 1
+        a, b = json.dumps(old), json.dumps(new)
     same = next((i for i, (x, y) in enumerate(zip(a, b, strict=False)) if x != y), 0)
     same = same or min(len(a), len(b)) * (a.startswith(b) or b.startswith(a))
     start = max(same - 20, 0)

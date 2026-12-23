@@ -103,6 +103,23 @@ def test_questions_are_not_pinned():
     assert statements("The port is 1. Is it open?") == ["The port is 1."]
 
 
+def test_a_statement_over_two_lines_stays_whole_when_it_is_pinned_again():
+    first, _ = with_pins([SYSTEM, user("The replica\nport is 5433.")])
+    again, _ = with_pins([first, user("Noted.")])
+    assert again["content"].partition(PINS)[2] == "- The replica port is 5433."
+
+
+@pytest.mark.parametrize(
+    "compact", [cut_anywhere, cut_at_turns, pin_and_cut, Summarise(1.0, rewrite=False)]
+)
+def test_the_current_question_is_kept_even_if_it_does_not_fit(compact):
+    question = user("What is wrong here? " + "log line " * 200)
+    history = [SYSTEM, user("Hello."), {"role": "assistant", "content": "Hello."}, question]
+    result = compact(history, 100)
+    assert result[-1] == question
+    assert user("Hello.") not in result
+
+
 def test_a_chat_that_fits_is_left_alone():
     chat = make_chat(0, turns=30)
     history, checks = play(chat, pin_and_cut, budget=100_000)

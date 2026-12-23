@@ -4,7 +4,7 @@ from pathlib import Path
 import agent as agent_module
 import pytest
 from agent import DESCRIPTIONS, QUESTION, SYSTEM, Agent
-from tape import Divergence, OrderOnly, Player, Recorder, first_difference, scrub
+from tape import Divergence, OrderOnly, Player, Recorder, excerpt, first_difference, scrub
 
 TAPE = Path(__file__).parent / "tapes" / "checkout.json"
 
@@ -31,9 +31,9 @@ def test_the_recorded_agent_still_behaves_the_same():
     assert "v42" in answer and "v41" in answer
 
 
-def test_replay_never_runs_a_real_tool(monkeypatch):
+def test_replay_never_runs_a_tool(monkeypatch):
     def refuse(**_):
-        raise RuntimeError("a real tool ran")
+        raise RuntimeError("a tool ran")
 
     monkeypatch.setitem(agent_module.TOOLS, "get_alert", refuse)
     monkeypatch.setitem(agent_module.TOOLS, "recent_deploys", refuse)
@@ -93,3 +93,7 @@ def test_scrub_is_stable():
 def test_first_difference_reports_missing_keys():
     assert first_difference({"a": 1}, {"a": 1, "b": 2}) == ("b", "<missing>", 2)
     assert first_difference({"a": [1]}, {"a": [1]}) is None
+
+
+def test_the_report_shows_a_change_of_type():
+    assert excerpt("1", 1) == ('"1"', "1")

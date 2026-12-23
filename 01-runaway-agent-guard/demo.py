@@ -1,4 +1,4 @@
-"""Six agents, five of them stuck. First with no guard, then with it.
+"""Run agents that get stuck in different ways, first without the guard and then with it.
 
 uv run python 01-runaway-agent-guard/demo.py
 """

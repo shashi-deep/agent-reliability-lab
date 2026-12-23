@@ -92,6 +92,8 @@ def why_stop(
 
 def call_with_deadline(tool: Callable[..., str], args: dict, seconds: float) -> str:
     """Run a tool, but give up waiting after `seconds`. The thread itself cannot be killed."""
+    if seconds <= 0:
+        return "error: not started, no time left"
     box: list[str] = []
 
     def work() -> None:
@@ -102,15 +104,15 @@ def call_with_deadline(tool: Callable[..., str], args: dict, seconds: float) -> 
 
     thread = threading.Thread(target=work, daemon=True)
     thread.start()
-    thread.join(max(seconds, 0))
-    return box[0] if box else f"error: no answer after {max(seconds, 0):.1f} s"
+    thread.join(seconds)
+    return box[0] if box else f"error: no answer after {seconds:.1f} s"
 
 
 def partial_answer(messages: Sequence[AnyMessage], reason: str) -> str:
     """Say why the run stopped and list each distinct finding once. Costs no model call."""
     turn = current_turn(messages)
     calls = {c["id"]: c for m in turn if isinstance(m, AIMessage) for c in m.tool_calls}
-    found: dict[str, str] = {}
+    found: dict[str, str] = {}  # result text -> the call that first returned it
     failed: dict[str, int] = {}
     for message in turn:
         if not isinstance(message, ToolMessage):
@@ -120,10 +122,10 @@ def partial_answer(messages: Sequence[AnyMessage], reason: str) -> str:
         text = str(message.content)
         if text.startswith("error:") or text == "no results":
             failed[label] = failed.get(label, 0) + 1
-        elif text not in found.values():
-            found[label] = text
+        else:
+            found.setdefault(text, label)
     lines = [f"Incomplete answer. Stopped early: {reason}."]
-    lines += ["Found so far:"] + [f"- {text}  [{label}]" for label, text in found.items()]
+    lines += ["Found so far:"] + [f"- {text}  [{label}]" for text, label in found.items()]
     if not found:
         lines[-1:] = ["Nothing useful was found."]
     if failed:

@@ -57,7 +57,7 @@ def two_step_cycle(turn: int):
 
 
 def rephrasing(turn: int):
-    """Never sends the same arguments twice, but always gets the same empty answer."""
+    """Words the question differently each time and gets the same empty answer."""
     if turn < 2:
         return same_call(turn)
     return "search", {"query": f"gamma price attempt {turn}"}

@@ -31,7 +31,7 @@ def stored_bytes(saver):
 
 
 def test_the_sqlite_saver_has_no_prune_of_its_own(saver):
-    """If this starts to fail, LangGraph has added one and you should use that instead."""
+    """A failure here means that LangGraph has added one, which should then be used instead."""
     with pytest.raises(NotImplementedError):
         saver.prune(["t"])
 
