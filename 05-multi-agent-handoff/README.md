@@ -1,10 +1,8 @@
-# 05: Multi-agent handoff
+# Multi-agent handoff
 
-When one agent passes work to another, the message between them is the weak spot. Fields get lost,
-history gets repeated, the same message arrives twice, or two agents keep passing the case back and
-forth. Often nothing raises an error.
-
-This reproduces all four, then fixes them with one small contract for the handoff.
+Checks the message that one agent passes to another, delivers it once, and stops agents that pass a case
+back and forth. Without such a contract, fields get lost, history is repeated, and a message that arrives
+twice is processed twice. Often none of this raises an error.
 
 ## Run it
 
@@ -15,39 +13,46 @@ uv run pytest 05-multi-agent-handoff
 
 The shop, the orders and the agents are invented, and the agents are scripted.
 
-## What happens
-
-| Fault | Plain | With the contract |
-| --- | --- | --- |
-| One side says `order_id`, the other `orderId` | billing starts without the order, no error | refused before any work, 0 refunds |
-| Both graphs append to `done` | the first entry appears twice | each entry once |
-| The queue delivers the handoff twice | **2 refunds** | 1 refund |
-| Two agents each think it is the other's job | 1000 turns, then an exception | stopped after 2 turns |
-
-The first two "plain" results and the last are ordinary LangGraph graphs. The third is a worker loop that
-trusts its queue. When the contract stops a task, it says why:
+## Results
 
 ```
-needs a human: loop: billing already had this task with the same facts. Earlier: billing cannot
-start: order_id: Field required. Facts sent: ['amount_cents', 'message', 'orderId']
+1. A field is lost (LangGraph subgraph, one side says order_id, the other orderId)
+   plain:    billing received ['done'], no error
+             parent ended with ['done', 'order_id'], so refund_id is gone too
+   contract: needs a human: loop: billing already had this task with the same facts. Earlier: billing cannot start: order_id: Field required. Facts sent: ['amount_cents', 'message', 'orderId']
+             refunds made: 0
+             if triage corrects itself: Refunded 19.99, 4 handoffs
+
+2. History is duplicated (both graphs append to `done`)
+   plain:    ['triage: read message', 'triage: read message', 'billing: refunded']
+   contract: ['read message', 'refund 1 for A-7']
+
+3. The queue delivers the billing handoff twice
+   plain:    2 refunds
+   contract: 1 refund
+
+4. Two agents keep handing the case to each other
+   plain:    1000 turns at recursion_limit=1000, then an exception
+   contract: 2 turns. needs a human: loop: triage already had this task with the same facts.
 ```
 
-(The line is wrapped here.) If the first agent corrects itself after the refusal, the task goes through.
+In cases 1, 2 and 4 the plain version is an ordinary LangGraph graph. In case 3 it is a worker loop that
+trusts its queue.
 
 ## How it works
 
-- **An agent returns only what is new.** The `Desk` builds the next message from the old one plus the
-  reply. No agent can forget earlier facts or repeat earlier history.
-- **The receiver states what it needs** as a Pydantic model. A bad handoff goes back to its sender with
-  the reason, before the receiver runs.
-- **Each handoff has a key**, made from the task, the receiver, the facts and the path so far. A second
-  delivery returns the saved reply. The goal text is not part of the key, because a model may word it
-  differently on a retry.
-- **A loop is the same agent with the same facts.** Going back with a new fact is allowed, up to 8 handoffs.
-- **A crash is not a retry.** If a receiver started and never finished, the result is unknown, and a human
-  has to look.
+- An agent returns only what is new. The `Desk` builds the next message from the old one plus the reply, so
+  no agent can drop earlier facts or repeat earlier history.
+- The receiver states what it needs as a Pydantic model. A bad handoff goes back to its sender with the
+  reason, before the receiver runs.
+- Each handoff has a key made from the task, the receiver, the facts and the path so far. A second delivery
+  returns the saved reply. The goal text is left out of the key, because a model may word it differently
+  on a retry.
+- The same agent with the same facts is a loop. Going back with a new fact is allowed, up to 8 handoffs.
+- If a receiver started and never finished, the result is unknown. The desk does not retry it and asks for
+  a human.
 
-## Why LangGraph does this
+## Why LangGraph behaves this way
 
 A subgraph and its parent share only the keys that both define. A key with another name is dropped in
 both directions. If both use `operator.add` on the same list, the subgraph receives the list and returns
@@ -60,9 +65,9 @@ all of it, and the parent adds it to the copy it already has.
 - The key stops a second delivery of the same handoff. If an agent does its work twice inside one run,
   that needs an idempotency key at the payment API.
 - Validation checks shape and range. A wrong order number in the right format passes.
-- The desk is one process with SQLite. For several machines, use a shared database with the same
+- The desk is one process with SQLite. Several machines would need a shared database with the same
   unique key.
-- Two agents that change one fact each time still pass the loop check, until the handoff limit.
+- Two agents that change one fact each time pass the loop check until they reach the handoff limit.
 
 ## Sources
 

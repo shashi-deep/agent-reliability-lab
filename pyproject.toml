@@ -1,7 +1,7 @@
 [project]
 name = "agent-reliability-lab"
 version = "0.1.0"
-description = "Seven small projects on keeping AI agents and MCP servers reliable"
+description = "Guards, tests and recovery patterns for AI agents and MCP servers"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
