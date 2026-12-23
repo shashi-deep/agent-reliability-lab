@@ -58,6 +58,8 @@ def test_command_line_exit_code():
     broken = subprocess.run([*tool, *FAULTY, "no-description"], capture_output=True, text=True)
     assert broken.returncode == 1
     assert "FAIL schema" in broken.stdout
+    missing = subprocess.run([*tool, "no-such-command"], capture_output=True, text=True)
+    assert missing.returncode == 2 and "cannot find the command" in missing.stderr
 
 
 def test_schema_checks():

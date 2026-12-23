@@ -12,6 +12,7 @@ import argparse
 import json
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -261,7 +262,7 @@ def call_tool(server: Server, tool: dict, given: dict | None, limits: Limits, fo
 
 
 def show(report: Report) -> None:
-    print(f"{report.tools} tools listed, {len(report.called)} called: {', '.join(report.called)}")
+    print(f"tools listed: {report.tools}, called: {', '.join(report.called) or 'none'}")
     for check, problems in report.findings.items():
         print(f"{'FAIL' if problems else 'ok':<5}{check}")
         for problem in problems:
@@ -276,8 +277,11 @@ def main() -> int:
     args, command = parser.parse_args(sys.argv[1:split]), sys.argv[split + 1 :]
     if not command:
         parser.error("put the server command after --")
+    program = shutil.which(command[0])  # also finds npx.cmd and .exe files on Windows
+    if program is None:
+        parser.error(f"cannot find the command {command[0]!r}")
     given = {name: json.loads(value) for name, _, value in (a.partition("=") for a in args.args)}
-    report = run_checks(command, Limits(timeout=args.timeout), given)
+    report = run_checks([program, *command[1:]], Limits(timeout=args.timeout), given)
     show(report)
     return bool(report.failed)
 
