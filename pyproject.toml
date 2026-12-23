@@ -1,0 +1,24 @@
+[project]
+name = "agent-reliability-lab"
+version = "0.1.0"
+description = "Seven small projects on keeping AI agents and MCP servers reliable"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "jsonschema>=4.26,<5",
+    "langgraph>=1.3,<2",
+    "langgraph-checkpoint-sqlite>=3.2,<4",
+    "mcp>=2.4,<3",
+]
+
+[dependency-groups]
+dev = ["pytest>=9", "ruff>=0.17"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

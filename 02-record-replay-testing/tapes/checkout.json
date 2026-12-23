@@ -1,0 +1,278 @@
+{
+ "version": 1,
+ "events": [
+  {
+   "kind": "model",
+   "request": {
+    "messages": [
+     {
+      "role": "system",
+      "content": "You help the engineer on call. Look at the alert first, then at recent deploys, one tool at a time. Then answer in one sentence: the likely cause and the version to roll back."
+     },
+     {
+      "role": "user",
+      "content": "checkout is failing. What is the likely cause?"
+     }
+    ],
+    "tools": [
+     {
+      "type": "function",
+      "function": {
+       "name": "get_alert",
+       "description": "Get the open alert for a service: error rate, start time and error text.",
+       "parameters": {
+        "type": "object",
+        "properties": {
+         "service": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "service"
+        ]
+       }
+      }
+     },
+     {
+      "type": "function",
+      "function": {
+       "name": "recent_deploys",
+       "description": "List today's deploys of a service, with time and change.",
+       "parameters": {
+        "type": "object",
+        "properties": {
+         "service": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "service"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "response": {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+     {
+      "id": "795747836",
+      "type": "function",
+      "function": {
+       "name": "get_alert",
+       "arguments": "{\"service\":\"checkout\"}"
+      }
+     }
+    ]
+   },
+   "took_ms": 2303
+  },
+  {
+   "kind": "tool",
+   "request": {
+    "name": "get_alert",
+    "args": {
+     "service": "checkout"
+    }
+   },
+   "response": "{\"service\": \"checkout\", \"error_rate\": \"18%\", \"since\": \"14:02\", \"error\": \"pool timeout\"}",
+   "took_ms": 0
+  },
+  {
+   "kind": "model",
+   "request": {
+    "messages": [
+     {
+      "role": "system",
+      "content": "You help the engineer on call. Look at the alert first, then at recent deploys, one tool at a time. Then answer in one sentence: the likely cause and the version to roll back."
+     },
+     {
+      "role": "user",
+      "content": "checkout is failing. What is the likely cause?"
+     },
+     {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+       {
+        "id": "795747836",
+        "type": "function",
+        "function": {
+         "name": "get_alert",
+         "arguments": "{\"service\":\"checkout\"}"
+        }
+       }
+      ]
+     },
+     {
+      "role": "tool",
+      "tool_call_id": "795747836",
+      "content": "{\"service\": \"checkout\", \"error_rate\": \"18%\", \"since\": \"14:02\", \"error\": \"pool timeout\"}"
+     }
+    ],
+    "tools": [
+     {
+      "type": "function",
+      "function": {
+       "name": "get_alert",
+       "description": "Get the open alert for a service: error rate, start time and error text.",
+       "parameters": {
+        "type": "object",
+        "properties": {
+         "service": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "service"
+        ]
+       }
+      }
+     },
+     {
+      "type": "function",
+      "function": {
+       "name": "recent_deploys",
+       "description": "List today's deploys of a service, with time and change.",
+       "parameters": {
+        "type": "object",
+        "properties": {
+         "service": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "service"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "response": {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+     {
+      "id": "306975675",
+      "type": "function",
+      "function": {
+       "name": "recent_deploys",
+       "arguments": "{\"service\":\"checkout\"}"
+      }
+     }
+    ]
+   },
+   "took_ms": 2496
+  },
+  {
+   "kind": "tool",
+   "request": {
+    "name": "recent_deploys",
+    "args": {
+     "service": "checkout"
+    }
+   },
+   "response": "[{\"version\": \"v41\", \"at\": \"09:10\", \"change\": \"new tax rounding\"}, {\"version\": \"v42\", \"at\": \"13:55\", \"change\": \"database pool size 50 to 5\"}]",
+   "took_ms": 0
+  },
+  {
+   "kind": "model",
+   "request": {
+    "messages": [
+     {
+      "role": "system",
+      "content": "You help the engineer on call. Look at the alert first, then at recent deploys, one tool at a time. Then answer in one sentence: the likely cause and the version to roll back."
+     },
+     {
+      "role": "user",
+      "content": "checkout is failing. What is the likely cause?"
+     },
+     {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+       {
+        "id": "795747836",
+        "type": "function",
+        "function": {
+         "name": "get_alert",
+         "arguments": "{\"service\":\"checkout\"}"
+        }
+       }
+      ]
+     },
+     {
+      "role": "tool",
+      "tool_call_id": "795747836",
+      "content": "{\"service\": \"checkout\", \"error_rate\": \"18%\", \"since\": \"14:02\", \"error\": \"pool timeout\"}"
+     },
+     {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+       {
+        "id": "306975675",
+        "type": "function",
+        "function": {
+         "name": "recent_deploys",
+         "arguments": "{\"service\":\"checkout\"}"
+        }
+       }
+      ]
+     },
+     {
+      "role": "tool",
+      "tool_call_id": "306975675",
+      "content": "[{\"version\": \"v41\", \"at\": \"09:10\", \"change\": \"new tax rounding\"}, {\"version\": \"v42\", \"at\": \"13:55\", \"change\": \"database pool size 50 to 5\"}]"
+     }
+    ],
+    "tools": [
+     {
+      "type": "function",
+      "function": {
+       "name": "get_alert",
+       "description": "Get the open alert for a service: error rate, start time and error text.",
+       "parameters": {
+        "type": "object",
+        "properties": {
+         "service": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "service"
+        ]
+       }
+      }
+     },
+     {
+      "type": "function",
+      "function": {
+       "name": "recent_deploys",
+       "description": "List today's deploys of a service, with time and change.",
+       "parameters": {
+        "type": "object",
+        "properties": {
+         "service": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "service"
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "response": {
+    "role": "assistant",
+    "content": "The likely cause is a **database connection pool timeout** due to the recent deployment of version **v42**, which reduced the pool size from 50 to 5. Roll back to **v41**."
+   },
+   "took_ms": 5562
+  }
+ ]
+}
