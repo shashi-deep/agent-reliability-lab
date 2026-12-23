@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  project:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - 01-runaway-agent-guard
+          - 02-record-replay-testing
+          - 03-checkpoint-growth
+          - 04-context-compaction
+          - 05-multi-agent-handoff
+          - 06-mcp-session-routing
+          - 07-mcp-server-testkit
+    name: ${{ matrix.project }}
+    env:
+      PROJECT: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.11"
+      - run: uv sync --frozen
+      - run: uv run ruff check "$PROJECT" && uv run ruff format --check "$PROJECT"
+      - run: uv run pytest "$PROJECT"
+      - run: uv run python "$PROJECT/demo.py"

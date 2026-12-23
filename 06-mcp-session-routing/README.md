@@ -36,8 +36,8 @@ stateless_http, round robin        40/40           0/10         0   A=30 B=10
 2026-07-28 + basket id             40/40          10/10         0   A=30 B=10
 ```
 
-The first row depends on timing. Over seven runs it was between 8 and 22 of 40. The other rows did not
-change.
+The first row depends on timing. Over six runs it was between 14 and 26 of 40 calls. The other rows had
+the same counts every time.
 
 - **Sticky routing works until a worker goes away.** Then its sessions go with it, which also happens on
   every deploy.
